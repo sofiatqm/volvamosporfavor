@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Volvamos</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Comic Sans MS", cursive;
+      background: #f8e8f2;
+      text-align: center;
+    }
+    #game { width: 100%; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .hidden { display: none; }
+    .btn {
+      padding: 10px 20px;
+      background: #ff6fa5;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    .gatito { width: 150px; }
+    .platito { width: 100px; margin-top: 20px; border: 2px solid #333; height: 50px; position: relative; }
+    .comida, .veneno { width: 80px; cursor: grab; margin: 10px; }
+    .sucio { position: absolute; width: 40px; height: 40px; background: brown; border-radius: 50%; cursor: pointer; }
+    canvas { border: 2px solid #333; background: #cce5ff; }
+    #zonaGato { position: relative; display: inline-block; margin-top: 20px; }
+    #gatitoVestir { width: 150px; }
+    #traje { width: 150px; cursor: grab; margin-top: 20px; }
+    #perdio img { width: 200px; margin-top: 20px; }
+    #mensajes { margin-top:20px; font-size:24px; font-weight:bold; }
+  </style>
+</head>
+<body>
+<div id="game">
+
+  <!-- Pantalla inicial -->
+  <div id="inicio">
+    <h1>Cuida a tu gato enfadoso</h1>
+    <button class="btn" onclick="mostrar('comer')">Empezar</button>
+  </div>
+
+  <!-- Nivel 1: Dar de comer -->
+  <div id="comer" class="hidden">
+    <h2>Dale de comer al gatito 🍖</h2>
+    <img src="gato_normal.png" class="gatito" id="gatitoComer">
+    <div class="platito" id="platito"></div>
+    <div class="objetos">
+      <img src="comida.png" class="comida" draggable="true" id="comida">
+      <img src="veneno.png" class="veneno" draggable="true" id="veneno">
+    </div>
+  </div>
+
+  <!-- Pantalla de perdió -->
+  <div id="perdio" class="hidden">
+    <h2>Lo mataste por fin</h2>
+    <img src="perdio.png">
+    <button class="btn" onclick="mostrar('comer')">Intentar de nuevo</button>
+  </div>
+
+  <!-- Nivel 2: Bañar -->
+  <div id="banar" class="hidden">
+    <h2>¡El gatito está sucio! Límpialo 🛁</h2>
+    <div style="position: relative; display: inline-block;">
+      <img src="gato_normal.png" class="gatito">
+      <div class="sucio" style="top:30px; left:40px;"></div>
+      <div class="sucio" style="top:60px; left:90px;"></div>
+      <div class="sucio" style="top:80px; left:20px;"></div>
+    </div>
+  </div>
+
+  <!-- Nivel 3: Paseo -->
+  <div id="paseo" class="hidden">
+    <h2>Saca al gatito a pasear 🚶</h2>
+    <h2>¡Evita que se peleen con otros gatos!</h2>
+    <canvas id="gameCanvas" width="500" height="300"></canvas>
+  </div>
+
+  <!-- Nivel 4: Vestir -->
+  <div id="vestir" class="hidden">
+    <h2>Vístelo porque tiene algo importante que decirte 🎩</h2>
+    <div id="zonaGato">
+      <img src="gato_normal.png" id="gatitoVestir">
+    </div>
+    <img src="traje.png" id="traje">
+  </div>
+
+  <!-- Final -->
+  <div id="final" class="hidden">
+    <h2 id="tituloFinal">Hola mama soy tu gato feo</h2>
+    <img src="gato_elegante.png" width="120" id="imgFinal"><br>
+    <h1 id="preguntaFinal">Vuelve con mi papa angel si?</h1>
+    <div id="botonesFinal">
+      <button class="btn" id="btnSi">Si</button>
+      <button class="btn" id="btnNo">No</button>
+    </div>
+    <p id="mensajeNo" style="display:none; color:red; font-weight:bold; margin-top:10px;">Botón no disponible</p>
+    <div id="mensajes" class="hidden"></div>
+    <div id="gatitoFinal" class="hidden">
+      <img src="gato_normal.png" width="150"><br>
+      <h2>¡Vuelvan!</h2>
+    </div>
+    <audio id="musica" src="cancion.mp3"></audio>
+  </div>
+
+</div>
+
+<script>
+function mostrar(id) {
+  document.querySelectorAll("#game > div").forEach(d => d.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+}
+
+// --- Nivel 1: Comer ---
+const comida = document.getElementById("comida");
+const veneno = document.getElementById("veneno");
+const platito = document.getElementById("platito");
+
+[comida, veneno].forEach(obj => {
+  obj.addEventListener("dragstart", e => e.dataTransfer.setData("id", obj.id));
+});
+
+platito.addEventListener("dragover", e => e.preventDefault());
+platito.addEventListener("drop", e => {
+  const data = e.dataTransfer.getData("id");
+  if (data === "comida") {
+    mostrar("banar");
+  } else if (data === "veneno") {
+    mostrar("perdio");
+  }
+});
+
+// --- Nivel 2: Bañar con burbujas ---
+document.querySelectorAll(".sucio").forEach(m => {
+  m.addEventListener("click", (e) => {
+    // Crear burbuja
+    const bubble = document.createElement("div");
+    bubble.style.width = "20px";
+    bubble.style.height = "20px";
+    bubble.style.background = "rgba(173,216,230,0.7)";
+    bubble.style.borderRadius = "50%";
+    bubble.style.position = "absolute";
+    bubble.style.left = (e.clientX - 10) + "px";
+    bubble.style.top = (e.clientY - 10) + "px";
+    bubble.style.pointerEvents = "none";
+    bubble.style.opacity = 1;
+    document.body.appendChild(bubble);
+
+    let pos = 0;
+    const anim = setInterval(()=>{
+      pos += 2;
+      bubble.style.top = (e.clientY - 10 - pos) + "px";
+      bubble.style.opacity -= 0.03;
+      if(bubble.style.opacity <= 0){
+        clearInterval(anim);
+        bubble.remove();
+      }
+    }, 20);
+
+    // Desaparecer mancha
+    m.style.transition = "opacity 0.5s";
+    m.style.opacity = 0;
+    setTimeout(()=> m.remove(), 500);
+
+    if (document.querySelectorAll(".sucio").length === 1) {
+      setTimeout(()=> { mostrar("paseo"); iniciarPaseo(); }, 600);
+    }
+  });
+});
+
+// --- Nivel 3: Paseo con puntos rositas ---
+function iniciarPaseo() {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const jugador = new Image();
+  jugador.src = "gato_normal.png";
+  let x = 10, y = 220;
+
+  const meta = {x: 400, y: 220, width: 60, height: 60, color: "black"};
+
+  const enemigos = [
+    {x: 150, y: 100, width: 60, height: 60, speedX: 0.5, speedY: 0.5, img: new Image()},
+    {x: 300, y: 50, width: 60, height: 60, speedX: -0.5, speedY: 0.5, img: new Image()}
+  ];
+  enemigos[0].img.src = "gato_enemigo.png";
+  enemigos[1].img.src = "gato_enemigo.png";
+
+  const puntos = [
+    {x: 200, y: 150, width: 20, height: 20, recogido: false},
+    {x: 100, y: 80, width: 20, height: 20, recogido: false},
+    {x: 350, y: 200, width: 20, height: 20, recogido: false},
+  ];
+
+  let jugando = true;
+
+  function resetPaseo() {
+    x = 10; y = 220;
+    enemigos[0].x = 150; enemigos[0].y = 100;
+    enemigos[1].x = 300; enemigos[1].y = 50;
+    puntos.forEach(p=>p.recogido=false);
+    meta.color = "black";
+  }
+
+  function dibujar() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // Dibujar meta
+    ctx.fillStyle = meta.color;
+    ctx.fillRect(meta.x, meta.y, meta.width, meta.height);
+    ctx.fillStyle = "white";
+    ctx.font = "16px Arial";
+    ctx.fillText("Meta", meta.x + 5, meta.y - 5);
+
+    // Dibujar jugador
+    ctx.drawImage(jugador, x, y, 60, 60);
+
+    if(!jugando) return;
+
+    // Dibujar enemigos
+    enemigos.forEach(e=>{
+      ctx.drawImage(e.img, e.x, e.y, e.width, e.height);
+      e.x += e.speedX; e.y += e.speedY;
+      if(e.x<=0||e.x+e.width>=canvas.width) e.speedX*=-1;
+      if(e.y<=0||e.y+e.height>=canvas.height) e.speedY*=-1;
+
+      if(x<e.x+e.width && x+60>e.x && y<e.y+e.height && y+60>e.y){
+        alert("Se peleo con otro gato mas feo");
+        resetPaseo();
+      }
+    });
+
+    // Dibujar y recoger puntos
+    puntos.forEach(p=>{
+      if(!p.recogido){
+        ctx.fillStyle = "pink";
+        ctx.beginPath();
+        ctx.arc(p.x + p.width/2, p.y + p.height/2, p.width/2, 0, 2*Math.PI);
+        ctx.fill();
+      }
+      if(!p.recogido && x< p.x + p.width && x+60 > p.x && y< p.y + p.height && y+60 > p.y){
+        p.recogido = true;
+      }
+    });
+
+    // Cambiar meta a verde si se recogen todos los puntos
+    if(puntos.every(p=>p.recogido)){
+      meta.color = "green";
+    }
+
+    // Verificar llegada a meta
+    if(meta.color==="green" && x+60>=meta.x && y+60>=meta.y && y<=meta.y+meta.height){
+      jugando=false;
+      mostrar("vestir");
+      iniciarVestir();
+      return;
+    }
+
+    requestAnimationFrame(dibujar);
+  }
+
+  dibujar();
+
+  document.addEventListener("keydown", function moverGato(e){
+    if(!jugando) return;
+    switch(e.key){
+      case "ArrowRight": case "d": case "D": x+=15; if(x>canvas.width-60)x=canvas.width-60; break;
+      case "ArrowLeft": case "a": case "A": x-=15; if(x<0)x=0; break;
+      case "ArrowUp": case "w": case "W": y-=15; if(y<0)y=0; break;
+      case "ArrowDown": case "s": case "S": y+=15; if(y>canvas.height-60)y=canvas.height-60; break;
+    }
+  });
+}
+
+// --- Nivel 4: Vestir ---
+function iniciarVestir(){
+  const zona = document.getElementById("zonaGato");
+  const traje = document.getElementById("traje");
+  let arrastrando = false;
+
+  traje.addEventListener("mousedown", ()=> arrastrando=true);
+
+  document.addEventListener("mousemove", e=>{
+    if(arrastrando){
+      traje.style.position = "absolute";
+      traje.style.left = (e.pageX - traje.width/2) + "px";
+      traje.style.top = (e.pageY - traje.height/2) + "px";
+    }
+  });
+
+  document.addEventListener("mouseup", e=>{
+    if(arrastrando){
+      const rect = zona.getBoundingClientRect();
+      const x = e.clientX;
+      const y = e.clientY;
+      if(x>=rect.left && x<=rect.right && y>=rect.top && y<=rect.bottom){
+        mostrar("final");
+      }
+      traje.style.position = "";
+      traje.style.left = "";
+      traje.style.top = "";
+      arrastrando=false;
+    }
+  });
+}
+
+// --- Final ---
+const btnSi = document.getElementById("btnSi");
+const btnNo = document.getElementById("btnNo");
+const mensajeNo = document.getElementById("mensajeNo");
+const mensajesDiv = document.getElementById("mensajes");
+const gatitoFinal = document.getElementById("gatitoFinal");
+const musica = document.getElementById("musica");
+const botonesFinal = document.getElementById("botonesFinal");
+const tituloFinal = document.getElementById("tituloFinal");
+const imgFinal = document.getElementById("imgFinal");
+const preguntaFinal = document.getElementById("preguntaFinal");
+let noCount = 0;
+
+btnNo.addEventListener("click", ()=>{
+  noCount++;
+  if(noCount < 10){
+    const scale = Math.max(0.1, 1 - noCount*0.1);
+    btnNo.style.transform = `scale(${scale})`;
+  } else {
+    btnNo.style.display = "none";
+    mensajeNo.style.display = "block";
+  }
+});
+
+btnSi.addEventListener("click", ()=>{
+  // Limpiar toda la pantalla
+  botonesFinal.classList.add("hidden");
+  tituloFinal.classList.add("hidden");
+  imgFinal.classList.add("hidden");
+  preguntaFinal.classList.add("hidden");
+
+  // Ocultar y reiniciar "Botón no disponible"
+  mensajeNo.style.display = "none";
+  btnNo.style.display = "inline-block";
+  btnNo.style.transform = "scale(1)";
+  noCount = 0;
+
+  mensajesDiv.classList.remove("hidden");
+  gatitoFinal.classList.add("hidden");
+
+  const mensajes = [
+    "Sofia, queria decirte lo mucho que te quiero y te extraño",
+    "llegue a pensar que lo nuestro podria funcionar de nuevo",
+    "pero me equivoque, y me quedo con todo el amor que te tengo",
+    "sabes que te amo mucho, con todo mi corazón",
+    "es algo que nunca cambiara y estare luchando por ti aunque ya no estes conmigo",
+    "espero poder encontrarte despues, por ahora es momento de soltarte y respetar tu decisión",
+    "lo unico bueno de esto es que...",
+    "es mentira",
+    "hasta crees que te voy a dejar, yo voy a luchar por ti hoy y siempre, me vale lo que digas",
+    "te amo mucho, odiosa enfadosa enojona",
+    "mejor hay que volver",
+    "¡Vuelvan!"
+  ];
+
+  musica.play();
+  let i = 0;
+
+  function mostrarMensaje() {
+    mensajesDiv.textContent = mensajes[i];
+    i++;
+    if(i < mensajes.length){
+      setTimeout(mostrarMensaje, 4000);
+    } else {
+      mensajesDiv.classList.add("hidden");
+      gatitoFinal.classList.remove("hidden");
+    }
+  }
+
+  mostrarMensaje();
+});
+</script>
+</body>
+</html>
